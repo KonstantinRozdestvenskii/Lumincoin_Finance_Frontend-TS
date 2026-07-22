@@ -5,10 +5,10 @@ import type {LoginResponseType} from "../../types/login-response.type";
 
 export class Login {
 
-    private emailElement: HTMLInputElement | null;
-    private passwordElement: HTMLInputElement | null;
-    private rememberMeElement: HTMLInputElement | null;
-    private commonErrorElement: HTMLInputElement | null;
+    readonly emailElement: HTMLInputElement | null;
+    readonly passwordElement: HTMLInputElement | null;
+    readonly rememberMeElement: HTMLInputElement | null;
+    readonly commonErrorElement: HTMLInputElement | null;
 
     constructor() {
 
@@ -22,7 +22,7 @@ export class Login {
         this.rememberMeElement = document.getElementById("remember-me") as HTMLInputElement;
         this.commonErrorElement = document.getElementById("common-error") as HTMLInputElement;
 
-        const processButtonElement =  document.getElementById('process-button');
+        const processButtonElement = document.getElementById('process-button');
         if (processButtonElement) {
             processButtonElement.addEventListener('click', this.login.bind(this));
         }
@@ -66,7 +66,7 @@ export class Login {
             if (this.emailElement && this.passwordElement && this.rememberMeElement) {
                 requestBody = {
                     email: this.emailElement.value,
-                        password: this.passwordElement.value,
+                    password: this.passwordElement.value,
                     rememberMe: this.rememberMeElement.checked
                 }
             }

@@ -1,35 +1,38 @@
 import {HttpUtils} from "../../../utils/http-utils";
+import type {DefaultResponseType} from "../../../types/default-response.type";
+import type {CategoriesResponseType} from "../../../types/categories-response.type";
 
 export class CategoriesExpenseView {
+
+    readonly addButtonElement: HTMLElement | null;
+    private popupElement: HTMLElement | null;
+
     constructor() {
 
         this.addButtonElement = document.getElementById("add-btn");
         this.popupElement = document.getElementById('popup');
 
-        this.popupElement.classList.add('d-none');
-
+        if (this.popupElement) {
+            this.popupElement.classList.add('d-none');
+        }
 
         this.getCategories().then();
     }
 
-    async getCategories() {
-        const result = await HttpUtils.request('/categories/expense');
+    private async getCategories(): Promise<void> {
+        const result: DefaultResponseType | CategoriesResponseType[] = await HttpUtils.request('/categories/expense');
 
-        if (!result) {
+        if (!result && (result as DefaultResponseType).error) {
             return alert('Возникла ошибка при запросе категории. Обратитесь в поддержку');
         }
 
-        if (result.error) {
-            return alert('Возникла ошибка при запросе категории. Обратитесь в поддержку');
-        }
-
-        this.showCards(result);
+        this.showCards((result as CategoriesResponseType[]));
 
     }
 
-    showCards(categoriesList) {
+    private showCards(categoriesList: CategoriesResponseType[]): void {
 
-        categoriesList.forEach(category => {
+        categoriesList.forEach((category: CategoriesResponseType) => {
             const cardColumn = document.createElement('div');
             cardColumn.classList.add('col');
 
@@ -66,8 +69,10 @@ export class CategoriesExpenseView {
             deleteButton.href = 'javascript:void(0)'
             deleteButton.innerText = "Удалить"
             deleteButton.addEventListener('click', e => {
-                this.popupElement.classList.remove('d-none');
-                this.popupInitEvents(category.id);
+                if (this.popupElement) {
+                    this.popupElement.classList.remove('d-none');
+                    this.popupInitEvents(category.id);
+                }
             });
 
             cardAction.appendChild(editButton);
@@ -78,19 +83,27 @@ export class CategoriesExpenseView {
 
             cardColumn.appendChild(card);
 
-            this.addButtonElement.parentNode.insertBefore(cardColumn, this.addButtonElement);
+            if (this.addButtonElement && this.addButtonElement.parentNode) {
+                this.addButtonElement.parentNode.insertBefore(cardColumn, this.addButtonElement);
+            }
         })
 
     }
 
-    popupInitEvents(id) {
-        document.getElementById('delete-confirmation').addEventListener('click', (e) => {
-            e.preventDefault();
-            window.location.hash = '#/categories/expense/delete?id=' + id;
-        });
+    private popupInitEvents(id: number): void {
+        const deleteConfirmationButton: HTMLElement | null = document.getElementById('delete-confirmation');
+        if (deleteConfirmationButton) {
+            deleteConfirmationButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                window.location.hash = '#/categories/expense/delete?id=' + id;
+            });
+        }
 
-        document.getElementById('delete-cancel').addEventListener('click', e => {
-            window.location.hash = '#/categories/expense';
-        })
+        const deleteCancelButton: HTMLElement | null = document.getElementById('delete-cancel');
+        if (deleteCancelButton) {
+            deleteCancelButton.addEventListener('click', e => {
+                window.location.hash = '#/categories/expense';
+            })
+        }
     }
 }

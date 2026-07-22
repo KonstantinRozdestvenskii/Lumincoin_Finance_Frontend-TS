@@ -1,28 +1,32 @@
 import {CommonUtils} from "../../../utils/common-utils";
 import {HttpUtils} from "../../../utils/http-utils";
+import type {HashParamsType} from "../../../types/hash-params.type";
+import type {DefaultResponseType} from "../../../types/default-response.type";
 
 export class CategoriesIncomeDelete {
     constructor() {
 
-        const urlParams = CommonUtils.getHashParams();
+        const urlParams: HashParamsType = CommonUtils.getHashParams();
 
-        const id = urlParams.id;
+        const id: number = Number(urlParams.id);;
 
         if (!id) {
-            return window.location.hash = '#/categories/income';
+            window.location.hash = '#/categories/income';
+            return;
         }
 
         this.deleteCategory(id).then();
 
     }
 
-    async deleteCategory(id) {
-        const result = await HttpUtils.request('/categories/income/' + id, 'DELETE', true);
+    private async deleteCategory(id: number): Promise<void>{
+        const result: DefaultResponseType = await HttpUtils.request('/categories/income/' + id, 'DELETE', true);
 
         if (!result || (result && result.error)) {
-            return alert('Возникла ошибка при удалении категории. Обратитесь в поддержку');
+            alert('Возникла ошибка при удалении категории. Обратитесь в поддержку');
+            return;
         }
-
-        return window.location.hash = '#/categories/income';
+        window.location.hash = '#/categories/income';
+        return;
     }
 }

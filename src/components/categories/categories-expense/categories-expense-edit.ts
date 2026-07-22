@@ -1,71 +1,90 @@
 import {CommonUtils} from "../../../utils/common-utils";
 import {HttpUtils} from "../../../utils/http-utils";
+import type {HashParamsType} from "../../../types/hash-params.type";
+import type {DefaultResponseType} from "../../../types/default-response.type";
+import type {CategoriesResponseType} from "../../../types/categories-response.type";
 
 export class CategoriesExpenseEdit {
+
+    readonly nameInputElement: HTMLInputElement | null;
+    private originalCategory: CategoriesResponseType | undefined;
+
     constructor() {
+        this.nameInputElement = document.getElementById("name") as HTMLInputElement;
 
-        const urlParams = CommonUtils.getHashParams();
+        const urlParams: HashParamsType = CommonUtils.getHashParams();
 
-        const id = urlParams.id;
+        const id: number = Number(urlParams.id);
 
         if (!id) {
-            return window.location.hash = '#/categories/expense';
+            window.location.hash = '#/categories/expense';
+            return;
         }
 
-        this.nameInputElement = document.getElementById("name");
-        document.getElementById("save").addEventListener("click", this.saveIncomeCategory.bind(this));
-        document.getElementById("cancel").addEventListener("click", e => {
-            e.preventDefault();
-            window.location.hash = '#/categories/expense';
-        });
+        const saveButtonElement: HTMLElement | null = document.getElementById("save");
+        if (saveButtonElement) {
+            saveButtonElement.addEventListener("click", this.saveIncomeCategory.bind(this));
+        }
+
+        const cancelButtonElement: HTMLElement | null = document.getElementById("cancel");
+        if (cancelButtonElement) {
+            cancelButtonElement.addEventListener("click", e => {
+                e.preventDefault();
+                window.location.hash = '#/categories/expense';
+            });
+        }
 
         this.getCategory(id).then();
 
     }
 
-    async getCategory(id) {
-        const result = await HttpUtils.request('/categories/expense/' + id);
+    private async getCategory(id: number): Promise<void> {
+        const result: DefaultResponseType | CategoriesResponseType = await HttpUtils.request('/categories/expense/' + id);
 
-        if (!result) {
+        if (!result && (result as DefaultResponseType).error) {
             return alert('Возникла ошибка при запросе категории. Обратитесь в поддержку');
         }
 
-        if (result.error) {
-            return alert('Возникла ошибка при запросе категории. Обратитесь в поддержку');
+        if (this.nameInputElement) {
+            this.nameInputElement.value = (result as CategoriesResponseType).title;
         }
 
-        this.nameInputElement.value = result.title;
-        this.originalCategory = result
+        this.originalCategory = result as CategoriesResponseType;
     }
 
-    validateForm() {
+    private validateForm(): boolean {
         let isValid = true;
 
-        if (this.nameInputElement.value) {
-            this.nameInputElement.classList.remove('is-invalid');
-        }
-        else {
-            this.nameInputElement.classList.add('is-invalid');
-            isValid = false;
+        if (this.nameInputElement) {
+            if (this.nameInputElement.value) {
+                this.nameInputElement.classList.remove('is-invalid');
+            } else {
+                this.nameInputElement.classList.add('is-invalid');
+                isValid = false;
+            }
         }
 
         return isValid;
     }
 
-    async saveIncomeCategory(e) {
+    private async saveIncomeCategory(e: PointerEvent): Promise<void> {
         e.preventDefault();
         if (this.validateForm()) {
 
-            if (this.originalCategory.title !== this.nameInputElement.value) {
-                const result = await HttpUtils.request('/categories/expense/' + this.originalCategory.id, 'PUT', true, {
-                    title: this.nameInputElement.value,
-                });
+            if (this.originalCategory && this.nameInputElement) {
+                if (this.originalCategory.title !== this.nameInputElement.value) {
+                    const result = await HttpUtils.request('/categories/expense/' + this.originalCategory.id, 'PUT', true, {
+                        title: this.nameInputElement.value,
+                    });
 
-                if (!result || (result && result.error)) {
-                    return alert('Возникла ошибка при изменении категории. Обратитесь в поддержку');
+                    if (!result || (result && result.error)) {
+                        alert('Возникла ошибка при изменении категории. Обратитесь в поддержку');
+                        return;
+                    }
                 }
             }
-            return window.location.hash = '#/categories/expense';
+            window.location.hash = '#/categories/expense';
+            return;
         }
 
 
