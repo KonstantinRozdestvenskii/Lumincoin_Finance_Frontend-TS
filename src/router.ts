@@ -22,8 +22,8 @@ import type {AuthInfoType} from "./types/auth-info-type";
 import type {HashParamsType} from "./types/hash-params.type";
 
 export class Router {
-    private titlePageElement: HTMLElement | null = null;
-    private contentPageElement: HTMLElement | null = null;
+    readonly titlePageElement: HTMLElement | null = null;
+    readonly contentPageElement: HTMLElement | null = null;
     private balanceElements: HTMLCollectionOf<Element> | null = null;
     private balancePopupElement: HTMLElement | null = null;
     private balanceInputElement: HTMLInputElement | null = null;
@@ -388,7 +388,7 @@ export class Router {
 
     private async getBalance(): Promise<number> {
         const result: any = await HttpUtils.request('/balance', 'GET', true);
-        let balance: number = 0;
+        let balance: number;
         if (!result || (result && result.error)) {
             alert('Возникла ошибка при запросе баланса. Обратитесь в поддержку');
             balance = 0;

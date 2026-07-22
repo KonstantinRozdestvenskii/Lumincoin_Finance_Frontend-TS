@@ -22,7 +22,7 @@ export class Login {
         this.rememberMeElement = document.getElementById("remember-me") as HTMLInputElement;
         this.commonErrorElement = document.getElementById("common-error") as HTMLInputElement;
 
-        const processButtonElement =  document.getElementById('process-button')
+        const processButtonElement =  document.getElementById('process-button');
         if (processButtonElement) {
             processButtonElement.addEventListener('click', this.login.bind(this));
         }
