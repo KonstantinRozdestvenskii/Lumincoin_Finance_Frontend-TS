@@ -1,30 +1,39 @@
-import {MainPage} from "./components/main.js";
-import {Login} from "./components/auth/login.js";
-import {FileUtils} from "./utils/file-utils.js";
-import {SignUp} from "./components/auth/sign-up.js";
-import {Logout} from "./components/auth/logout.js";
-import {CategoriesIncomeView} from "./components/categories/categories-income/categories-income-view.js";
-import {CategoriesIncomeCreate} from "./components/categories/categories-income/categories-income-create.js";
-import {CategoriesIncomeEdit} from "./components/categories/categories-income/categories-income-edit.js";
-import {CategoriesExpenseView} from "./components/categories/categories-expense/categories-expense-view.js";
-import {CategoriesExpenseCreate} from "./components/categories/categories-expense/categories-expense-create.js";
-import {CategoriesExpenseEdit} from "./components/categories/categories-expense/categories-expense-edit.js";
-import {CategoriesIncomeDelete} from "./components/categories/categories-income/categories-income-delete.js";
-import {CategoriesExpenseDelete} from "./components/categories/categories-expense/categories-expense-delete.js";
-import {OperationsView} from "./components/operations/operations-view.js";
-import {OperationsCreate} from "./components/operations/operations-create.js";
-import {OperationsEdit} from "./components/operations/operations-edit.js";
-import {OperationsDelete} from "./components/operations/operations-delete.js";
-import {AuthUtils} from "./utils/auth-utils.js";
-import {HttpUtils} from "./utils/http-utils.js";
-import {CommonUtils} from "./utils/common-utils.js";
+import {MainPage} from "./components/main";
+import {Login} from "./components/auth/login";
+import {SignUp} from "./components/auth/sign-up";
+import {Logout} from "./components/auth/logout";
+import {CategoriesIncomeView} from "./components/categories/categories-income/categories-income-view";
+import {CategoriesIncomeCreate} from "./components/categories/categories-income/categories-income-create";
+import {CategoriesIncomeEdit} from "./components/categories/categories-income/categories-income-edit";
+import {CategoriesExpenseView} from "./components/categories/categories-expense/categories-expense-view";
+import {CategoriesExpenseCreate} from "./components/categories/categories-expense/categories-expense-create";
+import {CategoriesExpenseEdit} from "./components/categories/categories-expense/categories-expense-edit";
+import {CategoriesIncomeDelete} from "./components/categories/categories-income/categories-income-delete";
+import {CategoriesExpenseDelete} from "./components/categories/categories-expense/categories-expense-delete";
+import {OperationsView} from "./components/operations/operations-view";
+import {OperationsCreate} from "./components/operations/operations-create";
+import {OperationsEdit} from "./components/operations/operations-edit";
+import {OperationsDelete} from "./components/operations/operations-delete";
+import {AuthUtils} from "./utils/auth-utils";
+import {HttpUtils} from "./utils/http-utils";
+import {CommonUtils} from "./utils/common-utils";
+import type {RouteType} from "./types/route.type";
+import type {AuthInfoType} from "./types/auth-info-type";
+import type {HashParamsType} from "./types/hash-params.type";
 
 export class Router {
+    private titlePageElement: HTMLElement | null = null;
+    private contentPageElement: HTMLElement | null = null;
+    private balanceElements: HTMLCollectionOf<Element> | null = null;
+    private balancePopupElement: HTMLElement | null = null;
+    private balanceInputElement: HTMLInputElement | null = null;
+    private currentRoute: RouteType | null;
+    private routes: RouteType[];
+
     constructor() {
         this.titlePageElement = document.getElementById('title');
         this.contentPageElement = document.getElementById('content');
         this.currentRoute = null;
-
         this.routes = [
             {
                 route: '#/',
@@ -34,21 +43,19 @@ export class Router {
                 load: () => {
                     new MainPage();
                 },
-                styles: ['main.css'],
-                libraryStyles: ['flatpickr.css'],
-                scripts: ['chart.umd.js', 'flatpickr.min.js', 'flatpickr-ru.js']
+                styles: ['main.css']
             },
             {
                 route: '#/404',
                 title: 'Страница не найдена',
                 filePathTemplate: '/templates/pages/404.html',
-                useLayout: false
+                load: () => {
+                }
             },
             {
                 route: '#/login',
                 title: 'Авторизация',
                 filePathTemplate: '/templates/pages/auth/login.html',
-                useLayout: false,
                 load: () => {
                     new Login();
                 },
@@ -58,7 +65,6 @@ export class Router {
                 route: '#/signup',
                 title: 'Регистрация',
                 filePathTemplate: '/templates/pages/auth/signup.html',
-                useLayout: false,
                 load: () => {
                     new SignUp();
                 },
@@ -150,9 +156,7 @@ export class Router {
                 load: () => {
                     new OperationsView();
                 },
-                styles: ['operations.css'],
-                libraryStyles: ['flatpickr.css'],
-                scripts: ['flatpickr.min.js', 'flatpickr-ru.js']
+                styles: ['operations.css']
             },
             {
                 route: '#/operations/create',
@@ -162,9 +166,7 @@ export class Router {
                 load: () => {
                     new OperationsCreate();
                 },
-                styles: ['operations-create.css'],
-                libraryStyles: ['flatpickr.css'],
-                scripts: ['flatpickr.min.js', 'flatpickr-ru.js']
+                styles: ['operations-create.css']
             },
             {
                 route: '#/operations/edit',
@@ -174,9 +176,7 @@ export class Router {
                 load: () => {
                     new OperationsEdit();
                 },
-                styles: ['operations-create.css'],
-                libraryStyles: ['flatpickr.css'],
-                scripts: ['flatpickr.min.js', 'flatpickr-ru.js']
+                styles: ['operations-create.css']
             },
             {
                 route: '#/operations/delete',
@@ -185,120 +185,103 @@ export class Router {
                 }
             }
         ];
-
-        // Устанавливаем хеш по умолчанию, если его нет
-
-        const AuthInfo = AuthUtils.getAuthInfo();
+        const authInfo: AuthInfoType | null = AuthUtils.getAuthInfo();
         if (!window.location.hash) {
-            if (!AuthInfo.accessToken || !AuthInfo.refreshToken || !AuthInfo.userInfo) {
-                window.location.hash = '#/login';
+            if (authInfo) {
+                if (!authInfo.accessToken || !authInfo.refreshToken || !authInfo.userInfo) {
+                    window.location.hash = '#/login';
+                } else {
+                    window.location.hash = '#/';
+                }
             } else {
-                window.location.hash = '#/';
+                window.location.hash = '#/login'
             }
         }
-
-
     }
 
-    async openRoute() {
-        const oldRoute = this.currentRoute;
-        const urlRoute = window.location.hash.split('?')[0];;
-        const newRoute = this.routes.find(item => item.route === urlRoute);
+    public async openRoute(): Promise<void> {
+        const oldRoute: RouteType | null = this.currentRoute;
+        const urlRoute: string = window.location.hash.split('?')[0]!;
+        const newRoute: RouteType | undefined = this.routes.find(item => item.route === urlRoute);
 
         if (!newRoute) {
             window.location.hash = '#/404';
             return;
         }
 
-        if (!AuthUtils.getAuthInfo(AuthUtils.accessTokenKey) && newRoute.route !== '#/login' && newRoute.route !== '#/signup' && newRoute.route !== '#/logout') {
+        if (!AuthUtils.getAuthInfo(AuthUtils.accessTokenKey) &&
+            newRoute.route !== '#/login' &&
+            newRoute.route !== '#/signup' &&
+            newRoute.route !== '#/logout') {
             window.location.hash = '#/login';
             return;
         }
 
-        // 🔥 ОЧИСТКА BODY: удаляем всё, кроме div#content
-        const contentElement = document.getElementById('content');
-        const bodyChildren = Array.from(document.body.children);
+        // ОЧИСТКА BODY: удаляем всё, кроме div#content
+        const contentElement: HTMLElement | null = document.getElementById('content');
+        const bodyChildren: Element[] = Array.from(document.body.children);
         bodyChildren.forEach(child => {
             if (child !== contentElement) {
                 child.remove();
             }
         });
 
-        this.currentRoute = urlRoute;
+        this.currentRoute = newRoute;
 
-        // Очистка предыдущего роута
+        // Очистка предыдущего роута (только пользовательские стили)
         if (oldRoute) {
-            const prevRoute = this.routes.find(item => item.route === oldRoute);
+            const prevRoute: RouteType | undefined = this.routes.find(item => item.route === oldRoute.route);
             if (prevRoute) {
-                if (prevRoute.libraryStyles && prevRoute.libraryStyles.length > 0) {
-                    prevRoute.libraryStyles.forEach(style => {
-                        document.querySelector(`link[href='/css/${style}']`)?.remove();
-                    });
-                }
                 if (prevRoute.styles && prevRoute.styles.length > 0) {
                     prevRoute.styles.forEach(style => {
                         document.querySelector(`link[href='/css/${style}']`)?.remove();
                     });
                 }
-                if (prevRoute.scripts && prevRoute.scripts.length > 0) {
-                    prevRoute.scripts.forEach(script => {
-                        document.querySelector(`script[src='/js/${script}']`)?.remove();
-                    });
-                }
-                if (prevRoute.unload && typeof prevRoute.unload === 'function') {
-                    prevRoute.unload();
-                }
             }
         }
 
-        // Загрузка стилей библиотек (перед common.css)
-        if (newRoute.libraryStyles && newRoute.libraryStyles.length > 0) {
-            newRoute.libraryStyles.forEach(style => {
-                FileUtils.loadPageStyles('/css/' + style, 'before');
-            });
-        }
-
-        // Загрузка стилей страницы (после common.css)
+        // Загрузка стилей страницы
         if (newRoute.styles && newRoute.styles.length > 0) {
             newRoute.styles.forEach(style => {
-                FileUtils.loadPageStyles('/css/' + style, 'after');
+                const styleElement = document.createElement('link');
+                styleElement.rel = 'stylesheet';
+                styleElement.href = '/css/' + style;
+                document.head.appendChild(styleElement);
             });
-        }
-
-        // Загрузка скриптов
-        if (newRoute.scripts && newRoute.scripts.length > 0) {
-            for (const script of newRoute.scripts) {
-                await FileUtils.loadPageScript('/js/' + script);
-            }
         }
 
         // Обновление заголовка
         if (newRoute.title) {
-            this.titlePageElement.innerText = newRoute.title + ' | Luminincoin Finance';
+            if (this.titlePageElement) {
+                this.titlePageElement.innerText = newRoute.title + ' | Luminincoin Finance';
+            }
         }
 
         // Загрузка шаблонов
         if (newRoute.filePathTemplate) {
             if (newRoute.useLayout) {
                 // 1. Вставляем layout (сайдбар + хедер) в content
-                this.contentPageElement.innerHTML = await fetch(newRoute.useLayout)
-                    .then(response => response.text());
-
-
+                if (this.contentPageElement) {
+                    this.contentPageElement.innerHTML = await fetch(newRoute.useLayout)
+                        .then(response => response.text());
+                }
                 // 2. Добавляем шаблон страницы в конец блока content
                 const templateHTML = await fetch(newRoute.filePathTemplate)
                     .then(response => response.text());
-                this.contentPageElement.insertAdjacentHTML('beforeend', templateHTML);
+                if (this.contentPageElement) {
+                    this.contentPageElement.insertAdjacentHTML('beforeend', templateHTML);
+                }
 
                 // 3. Заполняем информацию о пользователе
-                const userNameElements = document.getElementsByClassName('user-name');
-                let userName = null;
-                if (AuthUtils.getAuthInfo(AuthUtils.userInfoKey)) {
-                    const userInfoJson = JSON.parse(AuthUtils.getAuthInfo(AuthUtils.userInfoKey));
+                const userNameElements: HTMLCollectionOf<Element> = document.getElementsByClassName('user-name');
+                let userName: string | null = null;
+                const userInfoData: AuthInfoType | null = AuthUtils.getAuthInfo(AuthUtils.userInfoKey);
+                if (userInfoData && userInfoData[AuthUtils.userInfoKey]) {
+                    const userInfoJson = JSON.parse(userInfoData[AuthUtils.userInfoKey] as string);
                     userName = userInfoJson.name;
                 }
                 for (let i = 0; i < userNameElements.length; i++) {
-                    userNameElements[i].innerText = userName;
+                    (userNameElements[i] as HTMLElement).innerText = userName || '';
                 }
 
                 // 4. Делаем активным текущий пункт меню
@@ -310,30 +293,38 @@ export class Router {
 
                 // 6. Редактирование баланса
                 this.balancePopupElement = document.getElementById('popup-balance');
-                this.balancePopupElement.classList.add('d-none');
-                this.balanceInputElement = document.getElementById('balance-value');
-
+                if (this.balancePopupElement) {
+                    this.balancePopupElement.classList.add('d-none');
+                }
+                this.balanceInputElement = (document.getElementById('balance-value') as HTMLInputElement);
                 for (const balanceElement of this.balanceElements) {
                     balanceElement.addEventListener('click', e => {
                         e.preventDefault();
                         this.showBalancePopup().then();
                     });
                 }
-
-                document.getElementById('balance-save').addEventListener('click', e => {
-                    e.preventDefault();
-                    this.editBalance().then();
-                })
-
-                document.getElementById('balance-cancel').addEventListener('click', e => {
-                    e.preventDefault();
-                    this.balancePopupElement.classList.add('d-none');
-                })
-
+                const balanceSaveElement: HTMLElement | null = document.getElementById('balance-save');
+                if (balanceSaveElement) {
+                    balanceSaveElement.addEventListener('click', e => {
+                        e.preventDefault();
+                        this.editBalance().then();
+                    });
+                }
+                const balanceCancelElement: HTMLElement | null = document.getElementById('balance-cancel');
+                if (balanceCancelElement) {
+                    balanceCancelElement.addEventListener('click', e => {
+                        e.preventDefault();
+                        if (this.balancePopupElement) {
+                            this.balancePopupElement.classList.add('d-none');
+                        }
+                    });
+                }
             } else {
                 // Если layout не используется — просто вставляем шаблон
-                this.contentPageElement.innerHTML = await fetch(newRoute.filePathTemplate)
-                    .then(response => response.text());
+                if (this.contentPageElement) {
+                    this.contentPageElement.innerHTML = await fetch(newRoute.filePathTemplate)
+                        .then(response => response.text());
+                }
             }
         }
 
@@ -343,20 +334,16 @@ export class Router {
         }
     }
 
-    activateMenuItem(route) {
-        let currentRoute = route.route;
+    private activateMenuItem(route: RouteType) {
+        let currentRoute: string = route.route;
 
-        // Особый случай: для operations/create и operations/edit
-        // нужно активировать соответствующий пункт в меню "Категории"
-        const isOperationsSpecialCase = currentRoute.startsWith('#/operations/create') ||
+        const isOperationsSpecialCase: boolean = currentRoute.startsWith('#/operations/create') ||
             currentRoute.startsWith('#/operations/edit');
 
         if (isOperationsSpecialCase) {
-            // Получаем параметры из хеша
-            const params = CommonUtils.getHashParams();
-            const target = params.target;
+            const params: HashParamsType = CommonUtils.getHashParams();
+            const target: string | undefined = params.target;
 
-            // Меняем currentRoute на соответствующий categories роут
             if (target === 'income') {
                 currentRoute = '#/categories/income';
             } else if (target === 'expense') {
@@ -364,89 +351,88 @@ export class Router {
             }
         }
 
-        // Сначала сбрасываем active у всех возможных элементов
         document.querySelectorAll('.nav-link, li.nav-item.rounded-2, a.btn-toggle')
             .forEach(el => el.classList.remove('active'));
 
-        // Ищем подходящий nav-link
         document.querySelectorAll('.nav-link').forEach(item => {
             const href = item.getAttribute('href');
-
-            // Пропускаем элементы без href (например, сам btn-toggle)
             if (!href) return;
 
-            // Особый случай: не активируем #/operations для operations/create и operations/edit
             if (isOperationsSpecialCase && href === '#/operations') {
                 return;
             }
 
-            // Проверка совпадения для хеш-роутинга
             const isActive = (currentRoute.includes(href) && href !== '#/') ||
                 (currentRoute === '#/' && href === '#/');
 
             if (isActive) {
                 item.classList.add('active');
-
-                // Проверяем, находится ли ссылка внутри раскрывающегося меню
                 const collapse = item.closest('.collapse');
                 if (collapse) {
-                    // "Прапрадед" — li.nav-item.rounded-2
                     const topLevelItem = item.closest('li.nav-item.rounded-2');
                     if (topLevelItem) topLevelItem.classList.add('active');
-
-                    // Элемент a.btn-toggle на одном уровне с div.collapse ("дедушкой")
-                    const toggle = collapse.parentElement.querySelector('a.btn-toggle');
+                    const toggle = collapse.parentElement?.querySelector('a.btn-toggle');
                     if (toggle) toggle.classList.add('active');
 
-                    // Дополнительно: разворачиваем меню, если оно свёрнуто
+                    // Разворачиваем меню через Bootstrap API
                     if (!collapse.classList.contains('show')) {
-                        new bootstrap.Collapse(collapse, { toggle: true });
+                        const bootstrap = (window as any).bootstrap;
+                        if (bootstrap) {
+                            new bootstrap.Collapse(collapse, {toggle: true});
+                        }
                     }
                 }
             }
         });
     }
 
-    async getBalance() {
-        const result = await HttpUtils.request('/balance', 'GET', true);
-
-        let balance = 0;
-
+    private async getBalance(): Promise<number> {
+        const result: any = await HttpUtils.request('/balance', 'GET', true);
+        let balance: number = 0;
         if (!result || (result && result.error)) {
             alert('Возникла ошибка при запросе баланса. Обратитесь в поддержку');
             balance = 0;
         } else {
             balance = result.balance;
         }
-
         return balance;
     }
 
     async refreshBalance() {
-        const balance = await this.getBalance();
-        for (const balanceElement of this.balanceElements) {
-            balanceElement.querySelector('span').innerText = balance + '$';
+        const balance: number = await this.getBalance();
+        if (this.balanceElements) {
+            for (const balanceElement of this.balanceElements) {
+                if (balanceElement) {
+                    const balanceSpanElement: HTMLElement | null = balanceElement.querySelector('span');
+                    if (balanceSpanElement) {
+                        balanceSpanElement.innerText = balance + '$';
+                    }
+                }
+            }
         }
-
     }
 
     async showBalancePopup() {
-        this.balancePopupElement.classList.remove('d-none');
-        this.balanceInputElement.value = await this.getBalance();
+        if (this.balancePopupElement) {
+            this.balancePopupElement.classList.remove('d-none');
+        }
+        if (this.balanceInputElement) {
+            this.balanceInputElement.value = (await this.getBalance()).toString();
+        }
     }
 
-    async editBalance() {
-       if (this.balanceInputElement.value) {
-           const result = await HttpUtils.request('/balance', 'PUT', true, {
-               newBalance: this.balanceInputElement.value,
-           })
-
-           if (!result || (result && result.error)) {
-               alert('Возникла ошибка при изменении баланса. Обратитесь в поддержку');
-           }
-       }
-
-       this.balancePopupElement.classList.add('d-none');
-       await this.refreshBalance();
+    private async editBalance(): Promise<void> {
+        if (this.balanceInputElement && this.balanceInputElement.value) {
+            const result = await HttpUtils.request('/balance', 'PUT', true, {
+                newBalance: Number(this.balanceInputElement.value)
+            });
+            if (!result || (result && result.error)) {
+                alert('Возникла ошибка при изменении баланса. Обратитесь в поддержку');
+            }
+        }
+        if (this.balancePopupElement) {
+            this.balancePopupElement.classList.add('d-none');
+        }
+        await this.refreshBalance();
     }
 }

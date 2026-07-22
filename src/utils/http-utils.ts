@@ -1,9 +1,10 @@
-import {AuthUtils} from "./auth-utils.js";
-import config from "../config/config.js";
+import {AuthUtils} from "./auth-utils";
+import config from "../config/config";
+import type {AuthInfoType} from "../types/auth-info-type";
 
 export class HttpUtils {
-    static async request(url, method = 'GET', useAuth = true, body = null) {
-        const params = {
+    static async request(url: string, method: string = 'GET', useAuth: boolean = true, body: any = null): Promise<any> {
+        const params: any = {
             method: method,
             headers: {
                 'Content-Type': 'application/json',
@@ -11,9 +12,11 @@ export class HttpUtils {
             },
         };
 
-        let token = null;
+        let token: string | null = null;
         if (useAuth) {
-            token = AuthUtils.getAuthInfo(AuthUtils.accessTokenKey);
+            const AuthInfoToken: AuthInfoType | null = AuthUtils.getAuthInfo(AuthUtils.accessTokenKey)
+            if (AuthInfoToken)
+            token = AuthInfoToken[AuthUtils.accessTokenKey]!;
             if (token) {
                 params.headers['x-auth-token'] = token;
             }
@@ -23,7 +26,7 @@ export class HttpUtils {
             params.body = JSON.stringify(body);
         }
 
-        const response = await fetch(config.api + url, params);
+        const response: Response = await fetch(config.api + url, params);
 
         if (response.status < 200 || response.status >= 300) {
             if (useAuth && response.status === 401) {
@@ -33,7 +36,7 @@ export class HttpUtils {
                     return null
                 } else {
                     // 2 - токен устарел/невалидный (надо обновить)
-                    const updateTokenResult = await AuthUtils.updateRefreshToken();
+                    const updateTokenResult: boolean = await AuthUtils.updateRefreshToken();
                     if (updateTokenResult) {
                         // Запрос повторно
                         return this.request(url, method, useAuth, body);

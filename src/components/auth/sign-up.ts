@@ -2,7 +2,7 @@ import {AuthUtils} from "../../utils/auth-utils";
 import {HttpUtils} from "../../utils/http-utils";
 
 export class SignUp {
-    constructor(openNewRoute) {
+    constructor() {
 
         if (AuthUtils.getAuthInfo(AuthUtils.accessTokenKey)) {
             window.location.hash = '/#';

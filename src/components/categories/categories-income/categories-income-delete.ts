@@ -1,5 +1,5 @@
-import {CommonUtils} from "../../../utils/common-utils.js";
-import {HttpUtils} from "../../../utils/http-utils.js";
+import {CommonUtils} from "../../../utils/common-utils";
+import {HttpUtils} from "../../../utils/http-utils";
 
 export class CategoriesIncomeDelete {
     constructor() {

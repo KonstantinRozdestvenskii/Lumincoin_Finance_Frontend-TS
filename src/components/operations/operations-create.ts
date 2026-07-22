@@ -1,8 +1,8 @@
-import {CommonUtils} from "../../utils/common-utils.js";
-import {HttpUtils} from "../../utils/http-utils";
+import {CommonUtils} from "../../utils/common-utils";
 import config from "../../config/config";
+import {HttpUtils} from "../../utils/http-utils";
 
-export class OperationsEdit {
+export class OperationsCreate {
     constructor() {
         this.typeSelectElement = document.getElementById("type");
         this.categorySelectElement = document.getElementById('category');
@@ -10,15 +10,15 @@ export class OperationsEdit {
         this.dateInputElement = document.getElementById('date');
         this.commentInputElement = document.getElementById('comment');
 
-        const id = CommonUtils.getHashParams().id;
+        let target = CommonUtils.getHashParams().target;
 
-        if (!id) {
+        if (!target) {
             window.location.hash = '#/operations';
         }
 
-        document.getElementById('save').addEventListener("click", e => {
+        document.getElementById('create').addEventListener("click", e => {
             e.preventDefault();
-            this.editOperation().then();
+            this.createOperation().then();
         });
 
         document.getElementById('cancel').addEventListener("click", e => {
@@ -26,22 +26,17 @@ export class OperationsEdit {
             window.location.hash = '#/operations';
         });
 
+        this.typeSelectElement.addEventListener("change", e => {
+            target = e.target.value;
+            this.getCategories(target).then();
+        })
+
         CommonUtils.initCalendar();
 
-        this.getOperation(id).then();
+        this.getCategories(target).then();
     }
 
-    async getOperation(id) {
-        const result = await HttpUtils.request('/operations/' + id);
 
-        if (!result || (result && result.error)) {
-            return alert('Возникла ошибка при запросе операции. Обратитесь в поддержку');
-        }
-
-        this.originalOperation = result;
-        this.getCategories(this.originalOperation.type).then();
-
-    }
 
     async getCategories(target) {
         let url = null;
@@ -80,8 +75,6 @@ export class OperationsEdit {
                 break;
         }
 
-        this.typeSelectElement.disabled = true;
-
         while (this.categorySelectElement.firstChild) {
             this.categorySelectElement.removeChild(this.categorySelectElement.firstChild);
         }
@@ -90,15 +83,8 @@ export class OperationsEdit {
             const option = document.createElement("option");
             option.innerText = category.title;
             option.value = category.id;
-            if (category.title === this.originalOperation.category) {
-                option.selected = true;
-            }
             this.categorySelectElement.appendChild(option);
         }
-
-        this.amountInputElement.value = this.originalOperation.amount;
-        this.dateInputElement.value = this.originalOperation.date;
-        this.commentInputElement.value = this.originalOperation.comment;
 
     }
 
@@ -132,10 +118,9 @@ export class OperationsEdit {
         return isValid;
     }
 
-    async editOperation() {
+    async createOperation() {
         if (this.validateForm()) {
-
-            const result = await HttpUtils.request('/operations/' + this.originalOperation.id, 'PUT', true, {
+            const result = await HttpUtils.request('/operations', 'POST', true, {
                 type: this.typeSelectElement.value,
                 amount: this.amountInputElement.value,
                 date: this.dateInputElement.value,
@@ -150,6 +135,4 @@ export class OperationsEdit {
             return window.location.hash = '#/operations';
         }
     }
-
-
 }

@@ -1,22 +1,25 @@
 import config from "../config/config";
+import type {HashParamsType} from "../types/hash-params.type";
+import flatpickr from "flatpickr";
+import 'flatpickr/dist/l10n/ru.js';
 
 export class CommonUtils {
-    static getHashParams() {
-        const qs = window.location.hash.split('+').join(' ');
+    public static getHashParams(): HashParamsType {
+        const qs: string = window.location.hash.split('+').join(' ');
 
-        let params = {},
-            tokens,
-            re = /[?&]([^=]+)=([^&]*)/g;
+        let params: HashParamsType = {},
+            tokens: RegExpExecArray | null,
+            re: RegExp = /[?&]([^=]+)=([^&]*)/g;
 
         while (tokens = re.exec(qs)) {
-            params[decodeURIComponent(tokens[1])] = decodeURIComponent(tokens[2]);
+            params[decodeURIComponent(tokens[1]!)] = decodeURIComponent(tokens[2]!);
         }
 
         return params;
     }
 
-    static getCategoryTypeHtml(type) {
-        let typeHtml = null;
+    public static getCategoryTypeHtml(type: string): string | null {
+        let typeHtml: string | null = null;
         switch (type) {
             case config.categoryType.expense:
                 typeHtml = '<span class="text-danger">Расход</span>';

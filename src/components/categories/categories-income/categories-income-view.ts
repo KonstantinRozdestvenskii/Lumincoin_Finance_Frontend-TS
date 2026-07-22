@@ -1,4 +1,4 @@
-import {HttpUtils} from "../../../utils/http-utils.js";
+import {HttpUtils} from "../../../utils/http-utils";
 
 export class CategoriesIncomeView {
     constructor() {

@@ -1,11 +1,13 @@
 import config from "../config/config";
+import type {UserInfoType} from "../types/user-info.type";
+import type {AuthInfoType} from "../types/auth-info-type";
 
 export class AuthUtils {
-    static accessTokenKey = 'accessToken';
-    static refreshTokenKey = 'refreshToken';
-    static userInfoKey = 'userInfo';
+    static accessTokenKey: string = 'accessToken';
+    static refreshTokenKey: string = 'refreshToken';
+    static userInfoKey: string = 'userInfo';
 
-    static setAuthInfo(accessToken, refreshToken, userInfo = null) {
+    static setAuthInfo(accessToken: string, refreshToken: string, userInfo: UserInfoType | null = null): void {
         localStorage.setItem(this.accessTokenKey, accessToken);
         localStorage.setItem(this.refreshTokenKey, refreshToken);
         if (userInfo) {
@@ -13,16 +15,18 @@ export class AuthUtils {
         }
     }
 
-    static removeAuthInfo() {
+    static removeAuthInfo(): void {
         localStorage.removeItem(this.accessTokenKey);
         localStorage.removeItem(this.refreshTokenKey);
         localStorage.removeItem(this.userInfoKey);
     }
 
-    static getAuthInfo(key = null) {
+    static getAuthInfo(key: string | null = null):  AuthInfoType | null {
         if (key && [this.accessTokenKey, this.refreshTokenKey, this.userInfoKey].includes(key)) {
 
-            return localStorage.getItem(key);
+            return {
+                [key]: localStorage.getItem(key)
+            };
 
         } else {
             return {
@@ -33,7 +37,7 @@ export class AuthUtils {
         }
     }
 
-    static async updateRefreshToken() {
+    static async updateRefreshToken(): Promise<boolean> {
         let result = false;
         const refreshToken = this.getAuthInfo(this.refreshTokenKey);
         if (refreshToken) {
