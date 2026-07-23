@@ -1,33 +1,52 @@
 import {CommonUtils} from "../../utils/common-utils";
 import config from "../../config/config";
 import {HttpUtils} from "../../utils/http-utils";
+import type {CategoriesResponseType} from "../../types/categories-response.type";
+import type {DefaultResponseType} from "../../types/default-response.type";
+import type {OperationsResponseType} from "../../types/operations-response.type";
 
 export class OperationsCreate {
-    constructor() {
-        this.typeSelectElement = document.getElementById("type");
-        this.categorySelectElement = document.getElementById('category');
-        this.amountInputElement = document.getElementById('amount');
-        this.dateInputElement = document.getElementById('date');
-        this.commentInputElement = document.getElementById('comment');
 
-        let target = CommonUtils.getHashParams().target;
+    private typeSelectElement: HTMLSelectElement | null;
+    private categorySelectElement: HTMLSelectElement | null;
+    private amountInputElement: HTMLInputElement | null;
+    private dateInputElement: HTMLInputElement | null;
+    private commentInputElement: HTMLInputElement | null;
+    private categories: CategoriesResponseType[] | null = null;
+
+    constructor() {
+        this.typeSelectElement = document.getElementById("type") as HTMLSelectElement;
+        this.categorySelectElement = document.getElementById('category') as HTMLSelectElement;
+        this.amountInputElement = document.getElementById('amount') as HTMLInputElement;
+        this.dateInputElement = document.getElementById('date') as HTMLInputElement;
+        this.commentInputElement = document.getElementById('comment') as HTMLInputElement;
+
+        let target: string = CommonUtils.getHashParams().target as string;
 
         if (!target) {
             window.location.hash = '#/operations';
         }
 
-        document.getElementById('create').addEventListener("click", e => {
-            e.preventDefault();
-            this.createOperation().then();
-        });
+        const createButtonElement: HTMLElement | null = document.getElementById('create');
+        if (createButtonElement) {
+            createButtonElement.addEventListener("click", e => {
+                e.preventDefault();
+                this.createOperation().then();
+            });
+        }
 
-        document.getElementById('cancel').addEventListener("click", e => {
-            e.preventDefault();
-            window.location.hash = '#/operations';
-        });
+        const cancelButtonElement: HTMLElement | null = document.getElementById('cancel');
+        if (cancelButtonElement) {
+            cancelButtonElement.addEventListener("click", e => {
+                e.preventDefault();
+                window.location.hash = '#/operations';
+            });
+        }
 
-        this.typeSelectElement.addEventListener("change", e => {
-            target = e.target.value;
+        this.typeSelectElement.addEventListener("change", (e: Event) => {
+            if (e.target) {
+                target = (e.target as HTMLSelectElement).value;
+            }
             this.getCategories(target).then();
         })
 
@@ -38,8 +57,8 @@ export class OperationsCreate {
 
 
 
-    async getCategories(target) {
-        let url = null;
+    private async getCategories(target: string): Promise<void> {
+        let url: string | null = null;
         switch (target) {
             case config.categoryType.income:
                 url = '/categories/income';
@@ -52,87 +71,109 @@ export class OperationsCreate {
         }
 
         if (url) {
-            const result = await HttpUtils.request(url);
+            const result: DefaultResponseType | CategoriesResponseType[] = await HttpUtils.request(url);
 
-            if (!result || (result && result.error)) {
-                return alert('Возникла ошибка при запросе категорий. Обратитесь в поддержку');
+            if (!result || (result && (result as DefaultResponseType).error)) {
+                alert('Возникла ошибка при запросе категорий. Обратитесь в поддержку');
+                return;
             }
 
-            this.categories = result;
+            this.categories = (result as CategoriesResponseType[]);
             this.showForm(target);
         }
     }
 
-    showForm(target) {
-        switch (target) {
-            case config.categoryType.income:
-                this.typeSelectElement.value = config.categoryType.income;
-                break;
-            case config.categoryType.expense:
-                this.typeSelectElement.value = config.categoryType.expense;
-                break;
-            default:
-                break;
+    private showForm(target: string): void {
+
+        if (this.typeSelectElement) {
+            switch (target) {
+                case config.categoryType.income:
+                    this.typeSelectElement.value = config.categoryType.income;
+                    break;
+                case config.categoryType.expense:
+                    this.typeSelectElement.value = config.categoryType.expense;
+                    break;
+                default:
+                    break;
+            }
         }
 
-        while (this.categorySelectElement.firstChild) {
-            this.categorySelectElement.removeChild(this.categorySelectElement.firstChild);
+        if (this.categorySelectElement) {
+            while (this.categorySelectElement.firstChild) {
+                this.categorySelectElement.removeChild(this.categorySelectElement.firstChild);
+            }
         }
 
-        for (const category of this.categories) {
-            const option = document.createElement("option");
-            option.innerText = category.title;
-            option.value = category.id;
-            this.categorySelectElement.appendChild(option);
+        if (this.categories) {
+            for (const category of this.categories) {
+                const option = document.createElement("option");
+                option.innerText = category.title;
+                option.value = category.id.toString();
+                if (this.categorySelectElement) {
+                    this.categorySelectElement.appendChild(option);
+                }
+            }
         }
 
     }
 
-    validateForm() {
-        let isValid = true;
+    private validateForm(): boolean {
+        let isValid: boolean = true;
 
-        if (this.amountInputElement.value) {
-            this.amountInputElement.classList.remove('is-invalid');
-        }
-        else {
-            this.amountInputElement.classList.add('is-invalid');
-            isValid = false;
-        }
-
-        if (this.dateInputElement.value) {
-            this.dateInputElement.classList.remove('is-invalid');
-        }
-        else {
-            this.dateInputElement.classList.add('is-invalid');
-            isValid = false;
+        if (this.amountInputElement) {
+            if (this.amountInputElement.value) {
+                this.amountInputElement.classList.remove('is-invalid');
+            } else {
+                this.amountInputElement.classList.add('is-invalid');
+                isValid = false;
+            }
         }
 
-        if (this.commentInputElement.value) {
-            this.commentInputElement.classList.remove('is-invalid');
+        if (this.dateInputElement) {
+            if (this.dateInputElement.value) {
+                this.dateInputElement.classList.remove('is-invalid');
+            } else {
+                this.dateInputElement.classList.add('is-invalid');
+                isValid = false;
+            }
         }
-        else {
-            this.commentInputElement.classList.add('is-invalid');
-            isValid = false;
+
+        if (this.commentInputElement) {
+            if (this.commentInputElement.value) {
+                this.commentInputElement.classList.remove('is-invalid');
+            } else {
+                this.commentInputElement.classList.add('is-invalid');
+                isValid = false;
+            }
         }
 
         return isValid;
     }
 
-    async createOperation() {
+    private async createOperation(): Promise<void> {
         if (this.validateForm()) {
-            const result = await HttpUtils.request('/operations', 'POST', true, {
-                type: this.typeSelectElement.value,
-                amount: this.amountInputElement.value,
-                date: this.dateInputElement.value,
-                comment: this.commentInputElement.value,
-                category_id: parseInt(this.categorySelectElement.value)
-            })
 
-            if (!result || (result && result.error)) {
-                return alert('Возникла ошибка при запросе категорий. Обратитесь в поддержку');
+            let requestBody: any = {};
+            if (this.typeSelectElement && this.amountInputElement && this.dateInputElement &&
+                this.commentInputElement && this.categorySelectElement) {
+                requestBody = {
+                    type: this.typeSelectElement.value,
+                    amount: this.amountInputElement.value,
+                    date: this.dateInputElement.value,
+                    comment: this.commentInputElement.value,
+                    category_id: Number(this.categorySelectElement.value)
+                };
             }
 
-            return window.location.hash = '#/operations';
+
+            const result: DefaultResponseType | OperationsResponseType = await HttpUtils.request('/operations', 'POST', true, requestBody)
+
+            if (!result || (result && (result as DefaultResponseType).error)) {
+                return alert('Возникла ошибка при создании операций. Обратитесь в поддержку');
+            }
+
+            window.location.hash = '#/operations';
+            return;
         }
     }
 }

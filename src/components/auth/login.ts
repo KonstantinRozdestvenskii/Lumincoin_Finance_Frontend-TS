@@ -29,7 +29,7 @@ export class Login {
 
     }
 
-    validateForm() {
+    private validateForm(): boolean {
 
         let isValid = true;
 
@@ -54,7 +54,7 @@ export class Login {
         return isValid;
     }
 
-    async login() {
+    private async login(): Promise<void> {
 
         if (this.commonErrorElement) {
             this.commonErrorElement.classList.add('d-none');

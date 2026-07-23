@@ -1,12 +1,23 @@
 import {HttpUtils} from "../../utils/http-utils";
 import config from "../../config/config";
 import {CommonUtils} from "../../utils/common-utils";
+import type {FilterParamsType} from "../../types/filter-params.type";
+import type {DefaultResponseType} from "../../types/default-response.type";
+import type {OperationsResponseType} from "../../types/operations-response.type";
 
 
 export class OperationsView {
+
+    private dateFromInputElements: HTMLInputElement | null;
+    private dateToInputElements: HTMLInputElement | null;
+    private filterButtonElements: NodeListOf<Element>;
+    private tableBodyElement: HTMLElement | null;
+    private filterParams: FilterParamsType;
+    private popupElement: HTMLElement | null;
+
     constructor() {
-        this.dateFromInputElements = document.getElementById('dateFrom');
-        this.dateToInputElements = document.getElementById('dateTo');
+        this.dateFromInputElements = document.getElementById('dateFrom') as HTMLInputElement;
+        this.dateToInputElements = document.getElementById('dateTo') as HTMLInputElement;
         this.filterButtonElements = document.querySelectorAll('.form .btn');
         this.tableBodyElement = document.getElementById('table-body');
         this.filterParams = {
@@ -14,32 +25,44 @@ export class OperationsView {
         };
         for (const button of this.filterButtonElements) {
             button.addEventListener('click', e => {
-                this.dateToInputElements.value = '';
-                this.dateFromInputElements.value = '';
+                if (this.dateToInputElements) {
+                    this.dateToInputElements.value = '';
+                }
+                if (this.dateFromInputElements) {
+                    this.dateFromInputElements.value = '';
+                }
                 e.preventDefault();
 
                 // Снимаем active со всех кнопок фильтра
                 for (const btn of this.filterButtonElements) {
                     btn.classList.remove('active');
                 }
-                e.target.classList.add('active');
+                (e.target as HTMLElement).classList.add('active');
 
-                this.filterParams.period = button.getAttribute('period');
+
+                this.filterParams.period = button.getAttribute('period') as string;
 
                 if (this.filterParams.period === 'interval') {
-                    const dateFrom = this.dateFromInputElements.value;
-                    const dateTo = this.dateToInputElements.value;
+
+                    let dateTo: string = '';
+                    if (this.dateToInputElements) {
+                        dateTo = this.dateToInputElements.value;
+                    }
+                    let dateFrom: string = '';
+                    if (this.dateFromInputElements) {
+                        dateFrom = this.dateFromInputElements.value;
+                    }
 
                     // Если обе даты уже заполнены - сразу делаем запрос
                     if (dateFrom && dateTo) {
                         this.filterParams.dateFrom = dateFrom;
                         this.filterParams.dateTo = dateTo;
-                        this.getOperations(this.filterParams).then();
+                        this.getOperations().then();
                     }
                     // Иначе ждём ввода дат (запрос сработает через обработчик change)
                 } else {
                     // Для других периодов сразу делаем запрос
-                    this.getOperations(this.filterParams).then();
+                    this.getOperations().then();
                 }
             });
         }
@@ -48,33 +71,40 @@ export class OperationsView {
         this.dateFromInputElements.addEventListener('change', this.handleDateChange.bind(this));
         this.dateToInputElements.addEventListener('change', this.handleDateChange.bind(this));
 
+
         this.popupElement = document.getElementById('popup');
-
-        this.popupElement.classList.add('d-none');
-
+        if (this.popupElement) {
+            this.popupElement.classList.add('d-none');
+        }
 
         CommonUtils.initCalendar();
 
-        this.getOperations(this.filterParams).then();
+        this.getOperations().then();
     }
 
-    handleDateChange() {
-        const activeButton = document.querySelector('.btn.active[period="interval"]');
+    private handleDateChange(): void {
+        const activeButton: Element | null = document.querySelector('.btn.active[period="interval"]');
         if (!activeButton) return;
 
-        const dateFrom = this.dateFromInputElements.value;
-        const dateTo = this.dateToInputElements.value;
+        let dateTo: string = '';
+        if (this.dateToInputElements) {
+            dateTo = this.dateToInputElements.value;
+        }
+        let dateFrom: string = '';
+        if (this.dateFromInputElements) {
+            dateFrom = this.dateFromInputElements.value;
+        }
 
         // Делаем запрос только когда обе даты заполнены
         if (dateFrom && dateTo) {
             this.filterParams.dateFrom = dateFrom;
             this.filterParams.dateTo = dateTo;
-            this.getOperations(this.filterParams).then();
+            this.getOperations().then();
         }
     }
 
 
-    async getOperations(){
+    private async getOperations(): Promise<void>{
         let url = '';
         if (this.filterParams.period === 'today') {
             url = '/operations'
@@ -85,21 +115,20 @@ export class OperationsView {
             }
         }
 
-        const result = await HttpUtils.request(url);
+        const result: DefaultResponseType | OperationsResponseType[] = await HttpUtils.request(url);
 
-        if (!result) {
-            return alert('Возникла ошибка при запросе операций. Обратитесь в поддержку');
+        if (!result && (result as DefaultResponseType).error) {
+            alert('Возникла ошибка при запросе операций. Обратитесь в поддержку');
+            return;
         }
 
-        if (result.error) {
-            return alert('Возникла ошибка при запросе операций. Обратитесь в поддержку');
-        }
-
-        this.showTable(result);
+        this.showTable(result as OperationsResponseType[]);
     }
 
-    showTable(operations) {
+    private showTable(operations: OperationsResponseType[]): void {
         // Очистка таблицы
+        if (!this.tableBodyElement) return;
+
         while (this.tableBodyElement.firstChild) {
             this.tableBodyElement.removeChild(this.tableBodyElement.firstChild);
         }
@@ -109,24 +138,25 @@ export class OperationsView {
 
             // Номер строки
             const thElement = document.createElement('th');
+
             thElement.setAttribute('scope', 'row');
-            thElement.innerText = i + 1;
+            thElement.innerText = (i + 1).toString();
             trElement.appendChild(thElement);
 
             // Тип операции
-            trElement.insertCell().innerHTML = CommonUtils.getCategoryTypeHtml(operations[i].type);
+            trElement.insertCell().innerHTML = CommonUtils.getCategoryTypeHtml(operations[i]!.type) as string;
 
             // Категория
-            trElement.insertCell().innerText = operations[i].category;
+            trElement.insertCell().innerText = operations[i]!.category;
 
             // Сумма
-            trElement.insertCell().innerText = operations[i].amount;
+            trElement.insertCell().innerText = operations[i]!.amount.toString();
 
             // Дата
-            trElement.insertCell().innerText = operations[i].date;
+            trElement.insertCell().innerText = operations[i]!.date;
 
             // Комментарий
-            trElement.insertCell().innerText = operations[i].comment;
+            trElement.insertCell().innerText = operations[i]!.comment;
 
             // Колонка действий
             const tableActive = trElement.insertCell();
@@ -138,7 +168,7 @@ export class OperationsView {
 
             // Ссылка удаления
             const deleteLink = document.createElement('a');
-            deleteLink.href = `#/operations/delete?id=${operations[i].id}`;
+            deleteLink.href = `#/operations/delete?id=${operations[i]!.id}`;
             deleteLink.classList.add('text-decoration-none', 'cursor-pointer');
             deleteLink.innerHTML = `
             <svg width="13" height="15" viewBox="0 0 13 15" fill="none" xmlns="http://www.w3.org/2000/svg" class="me-2">
@@ -152,15 +182,17 @@ export class OperationsView {
             // Обработчик клика для удаления
             deleteLink.addEventListener('click', e => {
                 e.preventDefault();
-                this.popupElement.classList.remove('d-none');
-                this.popupInitEvents(operations[i].id);
+                if (this.popupElement) {
+                    this.popupElement.classList.remove('d-none');
+                }
+                this.popupInitEvents(operations[i]!.id);
             });
 
             actionsDiv.appendChild(deleteLink);
 
             // Ссылка редактирования
             const editLink = document.createElement('a');
-            editLink.href = `#/operations/edit?id=${operations[i].id}`;
+            editLink.href = `#/operations/edit?id=${operations[i]!.id}`;
             editLink.classList.add('text-decoration-none', 'cursor-pointer');
             editLink.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M12.1465 0.146447C12.3417 -0.0488155 12.6583 -0.0488155 12.8536 0.146447L15.8536 3.14645C16.0488 3.34171 16.0488 3.65829 15.8536 3.85355L5.85357 13.8536C5.80569 13.9014 5.74858 13.9391 5.68571 13.9642L0.68571 15.9642C0.500001 16.0385 0.287892 15.995 0.146461 15.8536C0.00502989 15.7121 -0.0385071 15.5 0.0357762 15.3143L2.03578 10.3143C2.06092 10.2514 2.09858 10.1943 2.14646 10.1464L12.1465 0.146447ZM11.2071 2.5L13.5 4.79289L14.7929 3.5L12.5 1.20711L11.2071 2.5ZM12.7929 5.5L10.5 3.20711L4.00001 9.70711V10H4.50001C4.77616 10 5.00001 10.2239 5.00001 10.5V11H5.50001C5.77616 11 6.00001 11.2239 6.00001 11.5V12H6.29291L12.7929 5.5ZM3.03167 10.6755L2.92614 10.781L1.39754 14.6025L5.21903 13.0739L5.32456 12.9683C5.13496 12.8973 5.00001 12.7144 5.00001 12.5V12H4.50001C4.22387 12 4.00001 11.7761 4.00001 11.5V11H3.50001C3.28561 11 3.10272 10.865 3.03167 10.6755Z" fill="black"/>
@@ -173,18 +205,24 @@ export class OperationsView {
         }
     }
 
-    popupInitEvents(id) {
-        document.getElementById('delete-confirmation').addEventListener('click', (e) => {
-            e.preventDefault();
-            window.location.hash = '#/operations/delete?id=' + id;
-        });
+    popupInitEvents(id: number) {
+        const deleteConfirmationButton: HTMLElement | null = document.getElementById('delete-confirmation');
+        if (deleteConfirmationButton) {
+            deleteConfirmationButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                window.location.hash = '#/operations/delete?id=' + id;
+            });
+        }
 
-        document.getElementById('delete-cancel').addEventListener('click', e => {
-            e.preventDefault();
-            this.popupElement.classList.add('d-none');
-            window.location.hash = '#/operations';
-        })
+        const deleteCancelButton: HTMLElement | null = document.getElementById('delete-cancel');
+        if (deleteCancelButton) {
+            deleteCancelButton.addEventListener('click', e => {
+                e.preventDefault();
+                if (this.popupElement) {
+                    this.popupElement.classList.add('d-none');
+                }
+                window.location.hash = '#/operations';
+            })
+        }
     }
-
-
 }
