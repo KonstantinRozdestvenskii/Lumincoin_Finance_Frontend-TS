@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "outDir": "./dist",
+    "module": "esnext",
+    "target": "esnext",
+
+    // 🔥 ДОБАВЛЕНО: Современное разрешение модулей для Webpack
+    "moduleResolution": "bundler",
+
+    // 🔥 ДОБАВЛЕНО: Разрешает импортировать default из CommonJS модулей (как flatpickr)
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+
+    // 🔥 ИСПРАВЛЕНО: Убрали "types": [], чтобы TS сам находил @types пакеты
+    // "types": [],
+
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "strict": true,
+    "jsx": "react-jsx",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noUncheckedSideEffectImports": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*"]
+}
