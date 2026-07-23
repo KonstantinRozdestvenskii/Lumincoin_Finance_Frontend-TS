@@ -4,5 +4,5 @@ export type OperationsResponseType = {
     amount: number,
     date: string,
     comment: string,
-    category?: string
+    category: string
 }

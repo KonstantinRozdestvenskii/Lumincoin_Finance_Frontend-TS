@@ -147,7 +147,10 @@ export class OperationsView {
             trElement.insertCell().innerHTML = CommonUtils.getCategoryTypeHtml(operations[i]!.type) as string;
 
             // Категория
-            trElement.insertCell().innerText = operations[i]!.category;
+            const category: string | undefined = operations[i]!.category
+            if (category) {
+                trElement.insertCell().innerText = category;
+            }
 
             // Сумма
             trElement.insertCell().innerText = operations[i]!.amount.toString();

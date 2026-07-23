@@ -1,43 +1,68 @@
 import {HttpUtils} from "../utils/http-utils";
 import {CommonUtils} from "../utils/common-utils";
+import type {FilterParamsType} from "../types/filter-params.type";
+import type {DefaultResponseType} from "../types/default-response.type";
+import type {OperationsResponseType} from "../types/operations-response.type";
+import Chart from 'chart.js/auto';
+import type { ChartData, ChartOptions } from 'chart.js/auto';
 
 export class MainPage {
+
+    private dateFromInputElements: HTMLInputElement | null;
+    private dateToInputElements: HTMLInputElement | null;
+    private filterButtonElements: NodeListOf<Element>;
+    private filterParams: FilterParamsType;
+    private operations: OperationsResponseType[] | null  = null;
+    private incomeData: ChartData<'pie'> | null = null;
+    private expenseData: ChartData<'pie'> | null = null;
+    private incomeChart: Chart | null = null;
+    private expenseChart: Chart | null = null;
+
     constructor() {
-        this.dateFromInputElements = document.getElementById('dateFrom');
-        this.dateToInputElements = document.getElementById('dateTo');
+        this.dateFromInputElements = document.getElementById('dateFrom') as HTMLInputElement;
+        this.dateToInputElements = document.getElementById('dateTo') as HTMLInputElement;;
         this.filterButtonElements = document.querySelectorAll('.form .btn');
 
         this.filterParams = {
             period: 'all'
         };
         for (const button of this.filterButtonElements) {
-            button.addEventListener('click', e => {
-                this.dateToInputElements.value = '';
-                this.dateFromInputElements.value = '';
+            button.addEventListener('click', (e: Event) => {
+
+                if (this.dateToInputElements && this.dateFromInputElements) {
+                    this.dateToInputElements.value = '';
+                    this.dateFromInputElements.value = '';
+                }
                 e.preventDefault();
 
                 // Снимаем active со всех кнопок фильтра
                 for (const btn of this.filterButtonElements) {
                     btn.classList.remove('active');
                 }
-                e.target.classList.add('active');
+                if (e.target) {
+                    (e.target as HTMLElement).classList.add('active');
+                }
 
-                this.filterParams.period = button.getAttribute('period');
+                this.filterParams.period = button.getAttribute('period') as string;
 
                 if (this.filterParams.period === 'interval') {
-                    const dateFrom = this.dateFromInputElements.value;
-                    const dateTo = this.dateToInputElements.value;
+                    let dateFrom: string = '';
+                    let dateTo: string = '';
+                    if (this.dateToInputElements && this.dateFromInputElements) {
+                        dateFrom = this.dateFromInputElements.value;
+                        dateTo = this.dateToInputElements.value;
+                    }
 
                     // Если обе даты уже заполнены - сразу делаем запрос
                     if (dateFrom && dateTo) {
                         this.filterParams.dateFrom = dateFrom;
                         this.filterParams.dateTo = dateTo;
-                        this.getOperations(this.filterParams).then();
+                        this.getOperations().then();
                     }
                     // Иначе ждём ввода дат (запрос сработает через обработчик change)
                 } else {
                     // Для других периодов сразу делаем запрос
-                    this.getOperations(this.filterParams).then();
+                    this.getOperations().then();
                 }
             });
         }
@@ -52,24 +77,28 @@ export class MainPage {
         this.getOperations().then;
     }
 
-    handleDateChange() {
+    private handleDateChange(): void {
         const activeButton = document.querySelector('.btn.active[period="interval"]');
         if (!activeButton) return;
 
-        const dateFrom = this.dateFromInputElements.value;
-        const dateTo = this.dateToInputElements.value;
+        let dateFrom: string = '';
+        let dateTo: string = '';
+        if (this.dateToInputElements && this.dateFromInputElements) {
+            dateFrom = this.dateFromInputElements.value;
+            dateTo = this.dateToInputElements.value;
+        }
 
         // Делаем запрос только когда обе даты заполнены
         if (dateFrom && dateTo) {
             this.filterParams.dateFrom = dateFrom;
             this.filterParams.dateTo = dateTo;
-            this.getOperations(this.filterParams).then();
+            this.getOperations().then();
         }
     }
 
 
-    async getOperations(){
-        let url = '';
+    private async getOperations(): Promise<void>{
+        let url: string = '';
         if (this.filterParams.period === 'today') {
             url = '/operations'
         } else {
@@ -79,23 +108,23 @@ export class MainPage {
             }
         }
 
-        const result = await HttpUtils.request(url);
+        const result: DefaultResponseType | OperationsResponseType[] = await HttpUtils.request(url);
 
         if (!result) {
             return alert('Возникла ошибка при запросе операций. Обратитесь в поддержку');
         }
 
-        if (result.error) {
+        if ((result as DefaultResponseType).error) {
             return alert('Возникла ошибка при запросе операций. Обратитесь в поддержку');
         }
 
-        this.operations = result;
+        this.operations = (result as OperationsResponseType[]);
         this.prepareChartData();
     }
 
     prepareChartData() {
         // Функция для генерации массива уникальных цветов
-        const generateColors = (count) => {
+        const generateColors = (count: number) => {
             const colors = [];
             for (let i = 0; i < count; i++) {
                 const hue = Math.round((i * (360 / count)) % 360);
@@ -105,17 +134,13 @@ export class MainPage {
         };
 
         // Функция для агрегации данных
-        const aggregateByCategory = (ops) => {
-            const categoryMap = {};
+        const aggregateByCategory = (ops: OperationsResponseType[]): ChartData<'pie'> => {
+            const categoryMap: { [key: string]: number } = {};
 
-            ops.forEach(op => {
-                if (!categoryMap[op.category]) {
-                    categoryMap[op.category] = 0;
-                }
-                categoryMap[op.category] += op.amount;
+            ops.forEach((op: OperationsResponseType) => {
+                categoryMap[op.category] = (categoryMap[op.category] ?? 0) + op.amount;
             });
 
-            // Опциональная сортировка по убыванию суммы (от большего к меньшему)
             const sortedEntries = Object.entries(categoryMap).sort((a, b) => b[1] - a[1]);
             const labels = sortedEntries.map(entry => entry[0]);
             const data = sortedEntries.map(entry => entry[1]);
@@ -132,8 +157,13 @@ export class MainPage {
         };
 
         // Разделяем операции на доходы и расходы
-        const incomeOps = this.operations.filter(op => op.type === 'income');
-        const expenseOps = this.operations.filter(op => op.type === 'expense');
+        let incomeOps: OperationsResponseType[] = [];
+        let expenseOps: OperationsResponseType[] = [];
+
+        if (this.operations) {
+            incomeOps = this.operations.filter(op => op.type === 'income');
+            expenseOps = this.operations.filter(op => op.type === 'expense');
+        }
 
         // Присваиваем данные свойствам объекта
         this.incomeData = aggregateByCategory(incomeOps);
@@ -156,7 +186,12 @@ export class MainPage {
         // Плагин для добавления отступа под легендой
         const legendSpacingPlugin = {
             id: 'legendSpacingPlugin',
-            beforeInit(chart) {
+            beforeInit(chart: Chart) {
+                //  Проверяем, что легенда существует
+                if (!chart.legend) {
+                    return;
+                }
+
                 const originalFit = chart.legend.fit;
                 chart.legend.fit = function fit() {
                     originalFit.bind(chart.legend)();
@@ -173,10 +208,13 @@ export class MainPage {
             return {width: 437, height: 467};
         };
 
+        // Хранилище для функций resize
+        const resizeHandlers = new WeakMap<Chart, () => void>();
+
         // Плагин для адаптивного изменения размера графиков
         const resizePlugin = {
             id: 'resizePlugin',
-            afterInit(chart) {
+            afterInit(chart: Chart) {
                 const updateSize = () => {
                     const size = getChartSize();
                     chart.resize(size.width, size.height);
@@ -184,17 +222,22 @@ export class MainPage {
 
                 updateSize();
                 window.addEventListener('resize', updateSize);
-                chart._resizeUpdate = updateSize;
+
+                // Сохраняем в WeakMap
+                resizeHandlers.set(chart, updateSize);
             },
-            beforeDestroy(chart) {
-                if (chart._resizeUpdate) {
-                    window.removeEventListener('resize', chart._resizeUpdate);
+            beforeDestroy(chart: Chart) {
+                // Получаем и удаляем из WeakMap
+                const handler = resizeHandlers.get(chart);
+                if (handler) {
+                    window.removeEventListener('resize', handler);
+                    resizeHandlers.delete(chart);
                 }
             }
         };
 
         // Общие настройки с заголовком
-        const createOptions = (titleText) => ({
+        const createOptions = (titleText: string): ChartOptions<'pie'> => ({
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
@@ -228,16 +271,16 @@ export class MainPage {
         });
 
         // Создаём графики и сохраняем ссылки на них
-        this.incomeChart = new Chart(document.getElementById('income-chart'), {
+        this.incomeChart = new Chart(document.getElementById('income-chart') as HTMLCanvasElement, {
             type: 'pie',
-            data: this.incomeData,
+            data: this.incomeData as ChartData<'pie'>,
             options: createOptions('Доходы'),
             plugins: [legendSpacingPlugin, resizePlugin]
         });
 
-        this.expenseChart = new Chart(document.getElementById('expense-chart'), {
+        this.expenseChart = new Chart(document.getElementById('expense-chart') as HTMLCanvasElement, {
             type: 'pie',
-            data: this.expenseData,
+            data: this.expenseData as ChartData<'pie'>,
             options: createOptions('Расходы'),
             plugins: [legendSpacingPlugin, resizePlugin]
         });
