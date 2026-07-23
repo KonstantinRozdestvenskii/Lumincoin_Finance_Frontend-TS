@@ -102,6 +102,9 @@ export class CategoriesExpenseView {
         const deleteCancelButton: HTMLElement | null = document.getElementById('delete-cancel');
         if (deleteCancelButton) {
             deleteCancelButton.addEventListener('click', e => {
+                if (this.popupElement) {
+                    this.popupElement.classList.add('d-none');
+                }
                 window.location.hash = '#/categories/expense';
             })
         }

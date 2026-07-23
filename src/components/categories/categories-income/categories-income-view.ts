@@ -95,14 +95,16 @@ export class CategoriesIncomeView {
         if (deleteConfirmationButton) {
             deleteConfirmationButton.addEventListener('click', (e) => {
                 e.preventDefault();
-                window.location.hash = '#/categories/expense/delete?id=' + id;
+                window.location.hash = '#/c ategories/income/delete?id=' + id;
             });
         }
 
         const deleteCancelButton: HTMLElement | null = document.getElementById('delete-cancel');
         if (deleteCancelButton) {
             deleteCancelButton.addEventListener('click', e => {
-                window.location.hash = '#/categories/expense';
+                if (this.popupElement) {
+                    this.popupElement.classList.add('d-none');
+                }
             })
         }
     }
