@@ -30,7 +30,7 @@ export class OperationsEdit {
         }
 
 
-        const saveButtonElement: HTMLElement | null = document.getElementById('create');
+        const saveButtonElement: HTMLElement | null = document.getElementById('save');
         if (saveButtonElement) {
             saveButtonElement.addEventListener("click", e => {
                 e.preventDefault();

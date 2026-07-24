@@ -2,6 +2,7 @@ import {AuthUtils} from "../../utils/auth-utils";
 import {HttpUtils} from "../../utils/http-utils";
 import type {DefaultResponseType} from "../../types/default-response.type";
 import type {SignupResponseType} from "../../types/signup-response.type";
+import type {AuthInfoType} from "../../types/auth-info-type";
 
 export class SignUp {
 
@@ -15,8 +16,9 @@ export class SignUp {
 
     constructor() {
 
-        if (AuthUtils.getAuthInfo(AuthUtils.accessTokenKey)) {
-            window.location.hash = '/#';
+        const authInfo: AuthInfoType | null = AuthUtils.getAuthInfo(AuthUtils.accessTokenKey);
+        if (authInfo && authInfo[AuthUtils.accessTokenKey]) {
+            window.location.href = '/#'
         }
 
         this.nameElement = document.getElementById("name") as HTMLInputElement;
