@@ -30,7 +30,7 @@ export class CategoriesIncomeEdit {
         if (cancelButtonElement) {
             cancelButtonElement.addEventListener("click", e => {
                 e.preventDefault();
-                window.location.hash = '#/categories/expense';
+                window.location.hash = '#/categories/income';
             });
         }
 

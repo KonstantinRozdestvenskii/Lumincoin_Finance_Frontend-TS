@@ -176,24 +176,21 @@ export class OperationsEdit {
     private async editOperation(): Promise<void> {
         if (!this.originalOperation) return;
 
-        let requestBody: any = {};
-        if (this.typeSelectElement && this.amountInputElement && this.dateInputElement &&
-            this.commentInputElement && this.categorySelectElement) {
-            requestBody = {
-                type: this.typeSelectElement.value,
-                amount: this.amountInputElement.value,
-                date: this.dateInputElement.value,
-                comment: this.commentInputElement.value,
-                category_id: Number(this.categorySelectElement.value)
-            };
-        }
-
         if (this.validateForm()) {
 
-            const result: DefaultResponseType | OperationsResponseType = await HttpUtils.request('/operations/' + this.originalOperation.id, 'PUT', true, requestBody)
+            if (this.typeSelectElement && this.amountInputElement && this.dateInputElement &&
+                this.commentInputElement && this.categorySelectElement) {
+                const result: DefaultResponseType | OperationsResponseType = await HttpUtils.request('/operations/' + this.originalOperation.id, 'PUT', true, {
+                    type: this.typeSelectElement.value,
+                    amount: this.amountInputElement.value,
+                    date: this.dateInputElement.value,
+                    comment: this.commentInputElement.value,
+                    category_id: Number(this.categorySelectElement.value)
+                });
 
-            if (!result || (result && (result as DefaultResponseType).error)) {
-                return alert('Возникла ошибка при запросе категорий. Обратитесь в поддержку');
+                if (!result || (result && (result as DefaultResponseType).error)) {
+                    return alert('Возникла ошибка при запросе категорий. Обратитесь в поддержку');
+                }
             }
             window.location.hash = '#/operations';
         }

@@ -3,6 +3,8 @@ import {HttpUtils} from "../../utils/http-utils";
 import type {DefaultResponseType} from "../../types/default-response.type";
 import type {SignupResponseType} from "../../types/signup-response.type";
 import type {AuthInfoType} from "../../types/auth-info-type";
+import type {SignupRequestBodyType} from "../../types/signup-request-body.type";
+import type {LoginResponseType} from "../../types/login-response.type";
 
 export class SignUp {
 
@@ -106,28 +108,46 @@ export class SignUp {
         if (this.validateForm()) {
             // request
 
-            let requestBody: any = {};
             if (this.nameElement && this.lastNameElement && this.emailElement
                 && this.passwordElement && this.repeatPasswordElement) {
-                requestBody = {
+                const resultSignUp: DefaultResponseType | SignupResponseType = await HttpUtils.request('/signup', 'POST', false, {
                     name: this.nameElement.value,
                     lastName: this.lastNameElement.value,
                     email: this.emailElement.value,
                     password: this.passwordElement.value,
                     passwordRepeat: this.repeatPasswordElement.value
+                })
+
+                if (!resultSignUp || (resultSignUp && (resultSignUp as DefaultResponseType).error) || (resultSignUp && !(resultSignUp as SignupResponseType).user)) {
+                    if (this.commonErrorElement) {
+                        this.commonErrorElement.classList.remove('d-none');
+                    }
+                    return;
                 }
+
+                const resultLogin: DefaultResponseType | LoginResponseType = await HttpUtils.request('/login', 'POST', false, {
+                    email: this.emailElement.value,
+                    password: this.passwordElement.value,
+                    rememberMe: false
+                })
+
+                if (!resultLogin || (resultLogin && (resultLogin as DefaultResponseType).error) ||
+                    (resultLogin && !(resultLogin as LoginResponseType).tokens) || (resultLogin && !(resultLogin as LoginResponseType).user)) {
+                    if (this.commonErrorElement) {
+                        this.commonErrorElement.classList.remove('d-none');
+                    }
+                    return;
+                }
+
+                AuthUtils.setAuthInfo((resultLogin as LoginResponseType).tokens.accessToken, (resultLogin as LoginResponseType).tokens.refreshToken, {
+                    id: (resultLogin as LoginResponseType).user.id,
+                    name: (resultLogin as LoginResponseType).user.name + ' ' + (resultLogin as LoginResponseType).user.lastName
+                });
+
+
             }
 
-            const result: DefaultResponseType | SignupResponseType = await HttpUtils.request('/signup', 'POST', false, requestBody)
-
-            if (!result || (result && (result as DefaultResponseType).error) || (result && !(result as SignupResponseType).user)) {
-                if (this.commonErrorElement) {
-                    this.commonErrorElement.classList.remove('d-none');
-                }
-                return;
-            }
-
-            window.location.hash = '#/login';
+            window.location.hash = '#/';
         }
     }
 }

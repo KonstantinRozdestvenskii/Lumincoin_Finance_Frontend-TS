@@ -42,19 +42,19 @@ export class CategoriesExpenseCreate {
     private async createCategory(e: PointerEvent): Promise<void> {
         e.preventDefault();
         if (this.validateForm()) {
-            let requestBody: any = {};
+
             if (this.nameInputElement) {
-                requestBody = {
+                const result: DefaultResponseType | CategoriesResponseType = await HttpUtils.request('/categories/expense', 'POST', true, {
                     title: this.nameInputElement.value,
+                })
+
+                if (!result || (result && (result as DefaultResponseType).error)) {
+                    alert('Возникла ошибка при запросе категорий. Обратитесь в поддержку');
+                    return;
                 }
+
             }
 
-            const result: DefaultResponseType | CategoriesResponseType = await HttpUtils.request('/categories/expense', 'POST', true, requestBody)
-
-            if (!result || (result && (result as DefaultResponseType).error)) {
-                alert('Возникла ошибка при запросе категорий. Обратитесь в поддержку');
-                return;
-            }
 
             window.location.hash = '#/categories/expense';
             return

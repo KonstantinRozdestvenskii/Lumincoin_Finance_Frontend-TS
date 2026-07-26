@@ -3,6 +3,7 @@ import {HttpUtils} from "../../utils/http-utils";
 import type {DefaultResponseType} from "../../types/default-response.type";
 import type {LoginResponseType} from "../../types/login-response.type";
 import type {AuthInfoType} from "../../types/auth-info-type";
+import type {LoginRequestBodyType} from "../../types/login-request-body.type";
 
 export class Login {
 
@@ -64,29 +65,27 @@ export class Login {
 
         if (this.validateForm()) {
             // request
-            let requestBody: any = {};
+
             if (this.emailElement && this.passwordElement && this.rememberMeElement) {
-                requestBody = {
+                const result: DefaultResponseType | LoginResponseType = await HttpUtils.request('/login', 'POST', false, {
                     email: this.emailElement.value,
                     password: this.passwordElement.value,
                     rememberMe: this.rememberMeElement.checked
+                })
+
+                if (!result || (result && (result as DefaultResponseType).error) ||
+                    (result && !(result as LoginResponseType).tokens) || (result && !(result as LoginResponseType).user)) {
+                    if (this.commonErrorElement) {
+                        this.commonErrorElement.classList.remove('d-none');
+                    }
+                    return;
                 }
+
+                AuthUtils.setAuthInfo((result as LoginResponseType).tokens.accessToken, (result as LoginResponseType).tokens.refreshToken, {
+                    id: (result as LoginResponseType).user.id,
+                    name: (result as LoginResponseType).user.name + ' ' + (result as LoginResponseType).user.lastName
+                });
             }
-
-            const result: DefaultResponseType | LoginResponseType = await HttpUtils.request('/login', 'POST', false, requestBody)
-
-            if (!result || (result && (result as DefaultResponseType).error) ||
-                (result && !(result as LoginResponseType).tokens) || (result && !(result as LoginResponseType).user)) {
-                if (this.commonErrorElement) {
-                    this.commonErrorElement.classList.remove('d-none');
-                }
-                return;
-            }
-
-            AuthUtils.setAuthInfo((result as LoginResponseType).tokens.accessToken, (result as LoginResponseType).tokens.refreshToken, {
-                id: (result as LoginResponseType).user.id,
-                name: (result as LoginResponseType).user.name + ' ' + (result as LoginResponseType).user.lastName
-            });
 
             window.location.hash = '#/';
         }

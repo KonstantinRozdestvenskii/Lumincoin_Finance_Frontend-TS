@@ -153,23 +153,19 @@ export class OperationsCreate {
     private async createOperation(): Promise<void> {
         if (this.validateForm()) {
 
-            let requestBody: any = {};
             if (this.typeSelectElement && this.amountInputElement && this.dateInputElement &&
                 this.commentInputElement && this.categorySelectElement) {
-                requestBody = {
+                const result: DefaultResponseType | OperationsResponseType = await HttpUtils.request('/operations', 'POST', true, {
                     type: this.typeSelectElement.value,
                     amount: this.amountInputElement.value,
                     date: this.dateInputElement.value,
                     comment: this.commentInputElement.value,
                     category_id: Number(this.categorySelectElement.value)
-                };
-            }
+                })
 
-
-            const result: DefaultResponseType | OperationsResponseType = await HttpUtils.request('/operations', 'POST', true, requestBody)
-
-            if (!result || (result && (result as DefaultResponseType).error)) {
-                return alert('Возникла ошибка при создании операций. Обратитесь в поддержку');
+                if (!result || (result && (result as DefaultResponseType).error)) {
+                    return alert('Возникла ошибка при создании операций. Обратитесь в поддержку');
+                }
             }
 
             window.location.hash = '#/operations';

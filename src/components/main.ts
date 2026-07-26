@@ -26,12 +26,24 @@ export class MainPage {
         this.filterParams = {
             period: 'all'
         };
+
+        this.dateFromInputElements.setAttribute('disabled', 'true');
+        this.dateFromInputElements.style.cursor = 'not-allowed'
+        this.dateToInputElements.setAttribute('disabled', 'true');
+        this.dateToInputElements.style.cursor = 'not-allowed'
+
         for (const button of this.filterButtonElements) {
             button.addEventListener('click', (e: Event) => {
+
+
 
                 if (this.dateToInputElements && this.dateFromInputElements) {
                     this.dateToInputElements.value = '';
                     this.dateFromInputElements.value = '';
+                    this.dateFromInputElements.setAttribute('disabled', 'true');
+                    this.dateFromInputElements.style.cursor = 'not-allowed';
+                    this.dateToInputElements.setAttribute('disabled', 'true');
+                    this.dateToInputElements.style.cursor = 'not-allowed';
                 }
                 e.preventDefault();
 
@@ -46,6 +58,14 @@ export class MainPage {
                 this.filterParams.period = button.getAttribute('period') as string;
 
                 if (this.filterParams.period === 'interval') {
+
+                    if (this.dateFromInputElements && this.dateToInputElements) {
+                        this.dateFromInputElements.removeAttribute('disabled');
+                        this.dateFromInputElements.style.cursor = 'pointer';
+                        this.dateToInputElements.removeAttribute('disabled');
+                        this.dateToInputElements.style.cursor = 'pointer';
+                    }
+
                     let dateFrom: string = '';
                     let dateTo: string = '';
                     if (this.dateToInputElements && this.dateFromInputElements) {

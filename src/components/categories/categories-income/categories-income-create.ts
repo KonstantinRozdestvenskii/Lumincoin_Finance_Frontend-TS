@@ -41,18 +41,22 @@ export class CategoriesIncomeCreate {
         e.preventDefault();
         if (this.validateForm()) {
 
-            let requestBody: any = {};
+            let requestBody: {title: string} | null = null;
             if (this.nameInputElement) {
                 requestBody = {
                     title: this.nameInputElement.value,
                 }
             }
 
-            const result: DefaultResponseType | CategoriesResponseType = await HttpUtils.request('/categories/income', 'POST', true, requestBody)
+            if (this.nameInputElement) {
+                const result: DefaultResponseType | CategoriesResponseType = await HttpUtils.request('/categories/income', 'POST', true, {
+                    title: this.nameInputElement.value,
+                })
 
-            if (!result || (result && (result as DefaultResponseType).error)) {
-                alert('Возникла ошибка при запросе категорий. Обратитесь в поддержку');
-                return;
+                if (!result || (result && (result as DefaultResponseType).error)) {
+                    alert('Возникла ошибка при запросе категорий. Обратитесь в поддержку');
+                    return;
+                }
             }
 
             window.location.hash = '#/categories/income';

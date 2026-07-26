@@ -23,13 +23,23 @@ export class OperationsView {
         this.filterParams = {
             period: 'all'
         };
+
+        this.dateFromInputElements.setAttribute('disabled', 'true');
+        this.dateFromInputElements.style.cursor = 'not-allowed';
+        this.dateToInputElements.setAttribute('disabled', 'true');
+        this.dateToInputElements.style.cursor = 'not-allowed';
+
         for (const button of this.filterButtonElements) {
             button.addEventListener('click', e => {
                 if (this.dateToInputElements) {
                     this.dateToInputElements.value = '';
+                    this.dateToInputElements.setAttribute('disabled', 'true');
+                    this.dateToInputElements.style.cursor = 'not-allowed';
                 }
                 if (this.dateFromInputElements) {
                     this.dateFromInputElements.value = '';
+                    this.dateFromInputElements.setAttribute('disabled', 'true');
+                    this.dateFromInputElements.style.cursor = 'not-allowed';
                 }
                 e.preventDefault();
 
@@ -43,6 +53,13 @@ export class OperationsView {
                 this.filterParams.period = button.getAttribute('period') as string;
 
                 if (this.filterParams.period === 'interval') {
+
+                    if (this.dateFromInputElements && this.dateToInputElements) {
+                        this.dateFromInputElements.removeAttribute('disabled');
+                        this.dateFromInputElements.style.cursor = 'pointer';
+                        this.dateToInputElements.removeAttribute('disabled');
+                        this.dateToInputElements.style.cursor = 'pointer';
+                    }
 
                     let dateTo: string = '';
                     if (this.dateToInputElements) {
