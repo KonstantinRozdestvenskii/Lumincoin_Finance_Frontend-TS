@@ -3,7 +3,6 @@ import {HttpUtils} from "../../utils/http-utils";
 import type {DefaultResponseType} from "../../types/default-response.type";
 import type {LoginResponseType} from "../../types/login-response.type";
 import type {AuthInfoType} from "../../types/auth-info-type";
-import type {LoginRequestBodyType} from "../../types/login-request-body.type";
 
 export class Login {
 

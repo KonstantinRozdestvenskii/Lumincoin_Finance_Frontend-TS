@@ -3,7 +3,6 @@ import {HttpUtils} from "../../utils/http-utils";
 import type {DefaultResponseType} from "../../types/default-response.type";
 import type {SignupResponseType} from "../../types/signup-response.type";
 import type {AuthInfoType} from "../../types/auth-info-type";
-import type {SignupRequestBodyType} from "../../types/signup-request-body.type";
 import type {LoginResponseType} from "../../types/login-response.type";
 
 export class SignUp {
